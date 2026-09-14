@@ -91,6 +91,7 @@ int main()
 	// Render thread persistent terrain buffers
 	std::vector<Vertex> vertices;
 	std::vector<GLuint> indices;
+	std::vector<float> terrainHeights; // height array kept in sync with vertices
 
 	// Cube persistent buffers
 	std::vector<Vertex> cubeVertices;
@@ -110,6 +111,7 @@ int main()
 	std::mutex pendingMutex;
 	std::vector<Vertex> pendingVertices;
 	std::vector<GLuint> pendingIndices;
+	std::vector<float>  pendingHeights;
 	bool pendingTopologyChanged = false;
 	bool uploadPending = false;
 	uint64_t pendingVersion = 0;
@@ -160,7 +162,8 @@ int main()
 
 	// Function to generate and upload cube mesh to GPU
 	auto updateCubeMesh = [&]() {
-		generateCubes(activeCubeParams, cubeVertices, cubeIndices);
+		generateCubes(activeCubeParams, cubeVertices, cubeIndices,
+		              activeParams.m, activeParams.n, terrainHeights);
 
 		glBindVertexArray(cubeVAO);
 		glBindBuffer(GL_ARRAY_BUFFER, cubeVBO);
@@ -234,6 +237,7 @@ int main()
 				{
 					pendingVersion = versionSnapshot;
 					pendingVertices = workerVertices;
+					pendingHeights  = workerHeights;
 					if (topologyChanged)
 					{
 						pendingIndices = workerIndices;
@@ -297,7 +301,8 @@ int main()
 			std::lock_guard<std::mutex> lk(pendingMutex);
 			if (uploadPending)
 			{
-				vertices = std::move(pendingVertices);
+				vertices       = std::move(pendingVertices);
+				terrainHeights = std::move(pendingHeights);
 
 				if (pendingTopologyChanged)
 				{
@@ -319,6 +324,9 @@ int main()
 					glBufferSubData(GL_ARRAY_BUFFER, 0, vertices.size() * sizeof(Vertex), vertices.data());
 					glBindBuffer(GL_ARRAY_BUFFER, 0);
 				}
+
+				// Re-snap cubes to the freshly generated terrain surface
+				updateCubeMesh();
 
 				uploadPending = false;
 			}

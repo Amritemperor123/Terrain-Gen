@@ -323,6 +323,52 @@ inline void updateTerrainVertices(
     }
 }
 
+// ----------------------------------------------------------------------------
+// 5. Terrain Height Sampler (World-Space Bilinear Interpolation)
+// ----------------------------------------------------------------------------
+// Given a world-space (worldX, worldZ) position and the terrain heights grid,
+// returns the interpolated terrain Y height at that point.
+// The terrain grid maps vertex (i, j) -> world (i - m*0.5, j - n*0.5).
+inline float sampleTerrainHeight(
+    float worldX,
+    float worldZ,
+    int m,
+    int n,
+    const std::vector<float>& heights)
+{
+    if (heights.empty() || m <= 0 || n <= 0)
+        return 0.0f;
+
+    // Convert world position back to continuous grid coordinates
+    const float gi = worldX + m * 0.5f;
+    const float gj = worldZ + n * 0.5f;
+
+    // Integer grid cell indices (clamped to valid range)
+    const int i0 = std::max(0, std::min(m - 2, static_cast<int>(std::floor(gi))));
+    const int j0 = std::max(0, std::min(n - 2, static_cast<int>(std::floor(gj))));
+    const int i1 = i0 + 1;
+    const int j1 = j0 + 1;
+
+    // Fractional offsets within the cell [0, 1]
+    const float tx = gi - static_cast<float>(i0);
+    const float tz = gj - static_cast<float>(j0);
+
+    // Clamp fractions to [0, 1] to avoid out-of-range artifacts
+    const float fx = std::max(0.0f, std::min(1.0f, tx));
+    const float fz = std::max(0.0f, std::min(1.0f, tz));
+
+    // Bilinear interpolation over four surrounding grid corners
+    const float h00 = heights[static_cast<size_t>(i0) * n + j0];
+    const float h10 = heights[static_cast<size_t>(i1) * n + j0];
+    const float h01 = heights[static_cast<size_t>(i0) * n + j1];
+    const float h11 = heights[static_cast<size_t>(i1) * n + j1];
+
+    const float h0 = h00 + (h10 - h00) * fx;
+    const float h1 = h01 + (h11 - h01) * fx;
+
+    return h0 + (h1 - h0) * fz;
+}
+
 // Legacy single-function wrapper (backward compatibility)
 inline void generateTerrain(
     int m,

@@ -26,10 +26,7 @@ mkdir -p build
 ### 2. Build the project
 From the project root run:
 ```bash
-g++ -std=c++17 TerrainGen.cpp Linking/glad.c \
-  Linking/imgui/imgui*.cpp Linking/imgui/backends/imgui_impl_*.cpp \
-  -I./Linking/include -I./headers -I./Linking/imgui -I./Linking/imgui/backends \
-  -o build/TerrainGen.exe -lglfw3 -lopengl32 -lgdi32
+g++ -std=c++17 TerrainGen.cpp Linking/glad.c Linking/imgui/imgui*.cpp Linking/imgui/backends/imgui_impl_*.cpp -I./Linking/include -I./headers -I./Linking/imgui -I./Linking/imgui/backends -o build/TerrainGen.exe -lglfw3 -lopengl32 -lgdi32
 ```
 
 ### 3. Run the application
