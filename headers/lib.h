@@ -20,6 +20,7 @@
 #include<glm/mat4x4.hpp>
 
 #include"shader.h"
+#include"renderPipeline.h"
 
 #include <ctime>
 #include <cstdlib>
@@ -39,4 +40,5 @@
 #include "../objects/frameBufferSizeCallback.h"
 
 #include "../mesh/terrainGenerator.h"
+#include "../mesh/terrainTileSystem.h"
 #include "../mesh/cubeGenerator.h"
